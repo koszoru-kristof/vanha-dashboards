@@ -4,6 +4,17 @@ A digital twin of a 45.5 m² apartment in Espoo for prototyping smart-home ideas
 
 There is also a real wall panel: live FMI weather and forecast, live Nord Pool electricity prices, and a small home server that serves the page and renders it to PNG for an e-ink display. See [The real panel](#the-real-panel) and [Hosting it at home](#hosting-it-at-home).
 
+**[Living prints](#living-prints)** turns weather, daylight and the seasons into artwork for the reTerminal E1004. In *The Last Light*, wind raises the sea around a lighthouse. In *Below the Sun*, a humpback swims with its calf in summer and dives beneath the ice in winter.
+
+| The Last Light | The Last Light | Below the Sun | Below the Sun |
+|---|---|---|---|
+| ![A lighthouse on a calm sea under a red sun](docs/living-keeper-heat.png) | ![A breaking wave rises above the lighthouse in driving rain](docs/living-keeper-storm.png) | ![A humpback and calf swim through shafts of summer sunlight](docs/living-whale-summer.png) | ![A lone humpback swims beneath winter ice](docs/living-whale-frost.png) |
+| [Summer heat](http://localhost:5173/dashboard.html?print=keeper&data=heat&view=bare#living) | [Autumn storm](http://localhost:5173/dashboard.html?print=keeper&data=storm&view=bare#living) | [Windy Sunday](http://localhost:5173/dashboard.html?print=whale&data=summer&view=bare#living) | [Cold snap](http://localhost:5173/dashboard.html?print=whale&data=frost&view=bare#living) |
+
+These are 1200 × 1600 gallery previews. After [starting the dev server](#quick-start), select any caption to open that scene.
+
+**Other dashboard studies**
+
 | | |
 |---|---|
 | ![Neighbourhood in a storm](docs/dash-art-map-storm.png) | ![Horizon on a negative-price Sunday](docs/dash-art-horizon-summer.png) |
@@ -245,10 +256,43 @@ npm run dev
 | Bauhaus style | http://localhost:5173/dashboard.html#bauhaus | Cream-and-green Bauhaus reproductions driven by sun, wind, rooms, moon, map |
 | Primary colours | http://localhost:5173/dashboard.html#primary | Red, yellow, blue, black and white only: the Spectra 6 panel's own inks, no dithering |
 | reTerminal E1004 | http://localhost:5173/dashboard.html#e1004 | A studio for the Seeed reTerminal E1004 (13.3″, 1200×1600, 3:4): options on the left (design, data, 3:4 or old 3:5 layout, on the wall or bare pixels, mat, fit or 1:1), the poster on the right in a to-scale mock-up with its black frame and white mat. Up/down arrows step through the designs; every choice is kept in the URL. `?only=e1004-<id>&exact` gives the bare 1200×1600 pixels for capture; code in `src/dashboard/device.js` and `studio.js` |
+| Living prints | http://localhost:5173/dashboard.html#living | Twenty illustrated 3:4 prints for the E1004, with a choice of framed or bare views. |
 
-Code is in `src/dashboard/posters/`, `prints/`, `bauhaus/` and `primary/`; each folder's `index.js` lists its designs and a `*kit.js` holds its palette and colour meanings.
+#### Living prints
 
-Each tab shows every design as a contact sheet across the five scenarios. Click a thumbnail to open it at 1:1. Useful URL parameters, which combine:
+The first eleven prints leave the readings off the artwork. Use **↑ / ↓** to see how the same picture responds to different conditions.
+
+Drag the time slider on a preset to follow the sun, weather and electricity prices through the day. The time stays fixed across prints and presets until you choose **Reset time**. Apartment readings, wind direction, Kp and train offsets stay at the preset values. Live mode uses the app clock. The five seasonal pieces use quarter-hour steps for the sun and clock, with seasons based on the local calendar month.
+
+| Print | What changes | Try comparing |
+|---|---|---|
+| [Below the Sun](http://localhost:5173/dashboard.html?print=whale&data=summer#living) | Wind scatters the shoal and breaks up the light over a humpback. Summer brings a calf and winter brings ice. | Windy Sunday and Cold snap |
+| [Uncharted](http://localhost:5173/dashboard.html?print=atlas&data=morning#living) | Wind and Kp shape drifting contours while the spot price swells each island’s core. | Bright morning and Autumn storm |
+| [The Far Shore](http://localhost:5173/dashboard.html?print=islet&data=frost#living) | The same tree bends with wind, blooms in spring and sheds its leaves in winter. The moon follows its phase. | Bright morning and Cold snap |
+| [Drifting Lanterns](http://localhost:5173/dashboard.html?print=lanterns&data=storm#living) | Wind bends the tentacles. Daylight sets the depth and Kp sets the size of the gathering. | Still fog and Snowy commute |
+| [Day Loom](http://localhost:5173/dashboard.html?print=loom&data=cloudy#living) | Wind reroutes the weave, sunlight reverses colours and higher prices thicken the bands. | Summer heat and Cold snap |
+| [Silk & Ash](http://localhost:5173/dashboard.html?print=moth&data=summer#living) | Warmth spreads the wings. Day length stretches the tails. Precipitation in the next six hours enlarges the eyespots. | Windy Sunday and Snowy commute |
+| [The Warmest Seat](http://localhost:5173/dashboard.html?print=cat&data=morning#living) | The cat curls up below 21 °C and sprawls at 23 °C or above. The lamp follows the living room light. | Quiet night, Bright morning and Summer heat |
+| [Murmuration](http://localhost:5173/dashboard.html?print=flock&data=storm#living) | More expensive electricity brings more birds. A red sky marks the high price band. An empty sky means the price is missing. | Windy Sunday and Autumn storm |
+| [The Last Light](http://localhost:5173/dashboard.html?print=keeper&data=storm#living) | Wind lifts and turns the waves. The lighthouse shines through darkness, fog and precipitation. | Autumn storm and Still fog |
+| [Field Lines](http://localhost:5173/dashboard.html?print=field&data=frost#living) | The orbit folds with planetary Kp. At Kp 5 the background turns dark. | Still fog and Cold snap |
+| [The Bathhouse](http://localhost:5173/dashboard.html?print=bath&data=sauna#living) | Bathroom humidity lifts the swan up the steps. Warmer air changes the walls from green to yellow to red. | Cold snap and Sauna evening |
+
+Use the **download arrow** on these wordless prints to save a single 1200 × 1600 PNG without the frame. The gallery approximates ink on paper. The file uses pure black, white, red, yellow, green and blue for the panel loader, so it looks brighter on a monitor. These are still images. For a physical installation, refresh on a schedule or a meaningful change. [Seeed's E1004 guidance](https://wiki.seeedstudio.com/reterminal_e10xx_tesserae/) puts a full refresh at about 40 seconds. The browser does not drive the panel.
+
+In **Living prints**, the wind moves a sailboat in *Archipelago*, room humidity opens the poppies in *In Bloom*, and hourly electricity prices colour the ripples in *Under Current*. *Nocturne* follows the moon. Tap a window in *Across the Street* to try a light pattern without changing the apartment bus.
+
+**Eastbound** follows the next three commuter trains from Leppävaara to Helsinki. The train moves towards the right edge as departure approaches. Times use live estimates when available. Timetable data comes from [Fintraffic / Digitraffic](https://www.digitraffic.fi/en/railway-traffic/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered and sorted for this route. **Foxfire** draws an aurora from the [NOAA planetary Kp index](https://www.swpc.noaa.gov/products/planetary-k-index). It depicts global geomagnetic activity. **Windborne** follows FMI wind speed and direction. **Seven Volumes** turns the week’s forecast into a row of books.
+
+In **Living prints**, use **← / →** to change the print and **↑ / ↓** to change the data source while keeping the print and zoom. Both wrap around. The same arrows are available on screen. A horizontal swipe changes prints, or pans the image at 1:1.
+
+The gallery opens on Windy Sunday. The other presets cover a bright morning with showers later, a cloudy workday, steady rain, an autumn storm, still fog, a snowy commute, a cold snap, spring sleet, summer heat, a sauna evening and a quiet night. Each freezes the weather, electricity prices, departure times, Kp and apartment readings together. Try [Snowy commute](http://localhost:5173/dashboard.html?print=archipelago&data=snow#living) or [Sauna evening](http://localhost:5173/dashboard.html?print=bloom&data=sauna#living).
+
+Choose **Live data** for FMI, Finnish spot prices, trains and Kp. Only the live gallery and corresponding standalone views request the new feeds. The dev and home servers cache timetables for 30 seconds and Kp readings for ten minutes. Indoor readings and lights are simulated in every mode. Bookmark the current view or use **Print only** and the open icon for the 1200 × 1600 panel. For example, [open the live coast](http://localhost:5173/dashboard.html?only=archipelago&scenario=live&exact). The designs live in `src/dashboard/living/`.
+
+Code for the contact sheets is in `src/dashboard/posters/`, `prints/`, `bauhaus/` and `primary/`; each folder's `index.js` lists its designs and a `*kit.js` holds its palette and colour meanings.
+
+The first four tabs show every design as a contact sheet across the five scenarios. Click a thumbnail to open it at 1:1. Useful URL parameters, which combine:
 
 | Parameter | Effect |
 |---|---|

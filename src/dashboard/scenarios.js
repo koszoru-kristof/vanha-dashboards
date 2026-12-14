@@ -106,16 +106,18 @@ function temperature(spec) {
 }
 
 /** Build a ctx for `id` on top of `base` (rooms, sauna watts, indoor readings). */
-export function scenarioContext(id, base) {
-  const raw = SCENARIOS[id];
+export function scenarioContext(id, base, scenarios = SCENARIOS, minute = null) {
+  const raw = scenarios[id];
   if (!raw) return base;
   const spec = { ...raw, temp: temperature(raw) };
-  const now = Date.parse(spec.at);            // local time: no Z in the string
+  // Keep the weather anchored to its original timeline when scrubbing a day.
+  const origin = Date.parse(spec.at);
+  const now = minute == null ? origin : new Date(origin).setHours(0, minute, 0, 0);
 
   const weather = createWeatherStore();
   const obs = [];
   for (let m = 24 * 60; m >= 0; m -= 10) {
-    const t = now - m * 60e3, x = (t - now) / HOUR;
+    const t = now - m * 60e3, x = (t - origin) / HOUR;
     obs.push({ t, t2m: Math.round(spec.temp(x) * 10) / 10, rh: spec.rh(x) });
   }
   weather.set(obs, 'fmi');
@@ -123,7 +125,7 @@ export function scenarioContext(id, base) {
   const forecast = createForecastStore();
   const rows = [];
   for (let k = 1; k <= 7 * 24; k++) {
-    const t = hourStart(now) + k * HOUR, x = (t - now) / HOUR;
+    const t = hourStart(now) + k * HOUR, x = (t - origin) / HOUR;
     const sun = sunTimes(t);
     const mm = Math.max(0, Math.round(spec.mm(x) * 10) / 10);
     rows.push({ t, temp: spec.temp(x), sym: spec.sym(x, mm), night: sun ? t < sun.rise || t > sun.set : false,

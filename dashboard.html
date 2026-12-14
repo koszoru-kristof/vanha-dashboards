@@ -22,11 +22,11 @@
         border: 1px solid #9aa0a6; border-radius: 12px; padding: 3px 10px;
       }
       .page-head .place span { font-size: 12.5px; color: #b9c0c7; }
-      nav { max-width: 800px; margin: 0 auto 34px; display: flex; gap: 4px;
+      nav { max-width: 1120px; flex-wrap: wrap; margin: 0 auto 34px; display: flex; gap: 4px;
             border-bottom: 1px solid #8a8f95; }
       nav a {
         color: #d3d8dd; text-decoration: none; font-size: 13px; font-weight: 600;
-        padding: 8px 14px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+        padding: 8px 12px; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px;
       }
       nav a:hover { color: #fff; }
       nav a.active { color: #fff; border-bottom-color: #fff; }
@@ -116,6 +116,9 @@
       <a href="#bauhaus" data-tab="bauhaus">Bauhaus style</a>
       <a href="#primary" data-tab="primary">Primary colours</a>
       <a href="#e1004" data-tab="e1004">reTerminal E1004</a>
+      <a href="#living" data-tab="living"><svg width="18" height="18" viewBox="-12 -12 24 24" aria-hidden="true" style="vertical-align:middle;margin-right:5px">
+        <path stroke="currentColor" stroke-width="2.6" d="M0 -12V12M-12 0H12M-6 -10.4L6 10.4M-10.4 -6L10.4 6M-6 10.4L6 -10.4M-10.4 6L10.4 -6"/>
+      </svg>Living prints</a>
     </nav>
     <div id="designs"></div>
     <script type="module" src="/src/dashboard/main.js"></script>

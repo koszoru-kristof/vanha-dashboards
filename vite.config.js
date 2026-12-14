@@ -1,10 +1,16 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { servePrintFeed } from './server/print-feeds.mjs';
 
 // Three entry points: the 3D model, the e-ink dashboard studies, and the real
 // panel. Without this the default build picks up index.html only and silently
 // drops the others.
 export default defineConfig({
+  plugins: [{
+    name: 'living-print-feeds',
+    configureServer(server) { server.middlewares.use(servePrintFeed); },
+    configurePreviewServer(server) { server.middlewares.use(servePrintFeed); },
+  }],
   build: {
     rollupOptions: {
       input: {

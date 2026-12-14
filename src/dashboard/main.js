@@ -25,6 +25,10 @@ import { POSTERS } from './posters/index.js';
 import { fontsReady } from './posters/common.js';
 import { E1004, e1004, pixels, FITS, MATS } from './device.js';
 import { deviceStudio } from './studio.js';
+import { LIVING } from './living/index.js';
+import { gallery } from './living/gallery.js';
+import { printContext, previewMinute } from './living/data.js';
+import { PRINT_PRESETS } from './living/presets.js';
 
 /* The colour tab re-renders the wall designs with the palette's four roles
    switched on; everything else about them is identical. */
@@ -146,6 +150,18 @@ const DEVICE_DESIGNS = [...POSTERS, ...PRINTS, ...BAUHAUS, ...PRIMARY]
     };
   });
 
+// The living prints are composed only for 3:4. Give their standalone
+// URLs the same frame and native-pixel capture modes as the E1004 studio.
+const livingScenario = Object.hasOwn(PRINT_PRESETS, scenarioParam) || scenarioParam === 'live' ? scenarioParam : 'summer';
+const livingDesigns = LIVING.map(d => ({
+  ...d, orient: deviceExact ? 'exact' : 'device',
+  live: livingScenario === 'live',
+  render(ctx) {
+    const poster = d.render(printContext(livingScenario, ctx, params.get('lights'), d.id, previewMinute(params.get('minute'))));
+    return deviceExact ? pixels(poster) : e1004(poster);
+  },
+}));
+
 const SECTIONS = [
   { id: 'climate', title: 'Climate', designs: [...DESIGNS, ...PLAN_DESIGNS],
     intro: 'Ten layouts for the flat’s temperatures: outdoor as the lead figure, rooms '
@@ -200,6 +216,7 @@ const SECTIONS = [
          + 'anything fair or mild. Each poster is a composition generated from the inputs — how many hours '
          + 'are cheap, dark, wet or warm, how hard the wind blows, what is switched on in the flat — so the '
          + 'sheet changes with the day. Contact sheets; click one for 1:1.' },
+  { id: 'living', designs: livingDesigns, device: true, wide: true },
   { id: 'e1004', title: `${E1004.name} · 13.3″, portrait`, designs: DEVICE_DESIGNS, device: true, wide: true,
     intro: 'Options on the left, the poster on the right: see studio.js.' },
 ];
@@ -269,9 +286,12 @@ function divider({ title, intro }) {
   return head;
 }
 
+let livingGallery;
 for (const section of SECTIONS) {
   const group = document.createElement('div');
-  group.className = `group${section.wide ? ' wide' : ''}`;
+  if (section.device) group.classList.add('studio-group');
+  group.classList.add('group');
+  if (section.wide) group.classList.add('wide');
   group.id = section.id;
   if (!only && !section.device) {
     const head = document.createElement('header');
@@ -289,7 +309,11 @@ for (const section of SECTIONS) {
   }
   const cards = document.createElement('div');
   cards.className = 'cards';
-  if (section.device && !only) {
+  if (section.id === 'living' && !only) {
+    livingGallery = gallery(context, place);
+    draws.push({ live: true, fn: all => livingGallery.redraw(all) });
+    cards.append(livingGallery.el);
+  } else if (section.device && !only) {
     const studio = deviceStudio({
       series: [['Posters', POSTERS], ['Prints', PRINTS], ['Bauhaus style', BAUHAUS], ['Primary colours', PRIMARY]]
         .map(([title, ds]) => ({ title, designs: ds.filter((d) => d.orient === 'portrait') })),
@@ -335,14 +359,18 @@ forecast.subscribe(() => drawAll());
 function showTab() {
   const tab = location.hash.replace('#', '') || 'all';
   document.querySelectorAll('.group').forEach((g) => {
-    // the E1004 studio fills the window, so it only shows on its own tab;
+    // The full-window studios only show on their own tabs.
     // ?only= pages show whichever group holds the poster, that one included
-    g.hidden = only ? false : tab === 'all' ? g.id === 'e1004' : g.id !== tab;
+    g.hidden = only ? false : tab === 'all' ? g.classList.contains('studio-group') : g.id !== tab;
   });
   document.querySelectorAll('nav a').forEach((a) => {
     a.classList.toggle('active', a.dataset.tab === tab);
   });
   document.body.dataset.tab = tab;
+  if (tab === 'living' && livingGallery) {
+    document.querySelector('nav .active').scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    livingGallery.redraw(true);
+  }
   window.scrollTo(0, 0);   // the hash would otherwise scroll the nav off the top
 }
 window.addEventListener('hashchange', showTab);

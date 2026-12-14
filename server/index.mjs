@@ -21,6 +21,7 @@
  * it is not in one of the usual places. Relays keep the last good response and
  * serve it when upstream is down, so a short outage does not blank the panel.
  */
+import { servePrintFeed } from './print-feeds.mjs';
 import { createServer } from 'node:http';
 import { readFile, stat, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -173,6 +174,9 @@ async function serveStatic(pathname, res) {
 createServer(async (req, res) => {
   const { pathname, search } = new URL(req.url, 'http://x');
   try {
+    if (pathname.startsWith('/api/prints/')) {
+      return await servePrintFeed(req, res, () => send(res, 404, 'text/plain', 'unknown print feed'));
+    }
     for (const prefix of Object.keys(RELAYS)) {
       if (pathname.startsWith(prefix)) return await relay(prefix, pathname.slice(prefix.length) + search, res);
     }

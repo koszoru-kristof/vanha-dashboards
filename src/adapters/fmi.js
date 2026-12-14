@@ -133,9 +133,10 @@ export function startWeatherFeed(store, bus, {
  *   PoP              probability of precipitation, %
  *   Precipitation1h  mm in the hour
  *   WindSpeedMS      m/s
+ *   WindDirection    degrees clockwise from north
  */
 export const TAPIOLA_LATLON = '60.178,24.787';
-const FORECAST_PARAMS = 'Temperature,WeatherSymbol3,SmartSymbol,PoP,Precipitation1h,WindSpeedMS';
+const FORECAST_PARAMS = 'Temperature,WeatherSymbol3,SmartSymbol,PoP,Precipitation1h,WindSpeedMS,WindDirection';
 
 export function forecastUrl({ base = '/api/fmi', latlon = TAPIOLA_LATLON, days = 7, now = Date.now() } = {}) {
   // The default is ~3 days; a week is there for the asking. Rounded to the
@@ -182,7 +183,7 @@ export function startForecastFeed(store, {
         .map((r) => ({
           t: r.t, temp: r.Temperature, sym: Math.round(r.WeatherSymbol3 ?? 0),
           night: (r.SmartSymbol ?? 0) > 100, pop: r.PoP ?? 0,
-          mm: r.Precipitation1h ?? 0, wind: r.WindSpeedMS ?? null,
+          mm: r.Precipitation1h ?? 0, wind: r.WindSpeedMS ?? null, direction: r.WindDirection ?? null,
         }));
       if (!rows.length) throw new Error('empty forecast');
       store.set(rows, 'fmi');
