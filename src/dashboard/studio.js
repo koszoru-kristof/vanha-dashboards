@@ -17,11 +17,12 @@ const SIZES = { fit: 'Fit to window', px: '1:1 pixels' };
  * scenarios: SCENARIOS from scenarios.js; scenarioContext(id, ctx) builds one
  * context: () => live ctx
  */
-export function deviceStudio({ series, scenarios, scenarioContext, context, place }) {
+export function deviceStudio({ series, scenarios, scenarioContext, context, place, showcase }) {
   const all = series.flatMap((s) => s.designs);
   const q = new URLSearchParams(location.search);
-  const pick = (v, opts, d) => (v in opts ? v : d);
-  const scenarioOpts = { ...Object.fromEntries(Object.entries(scenarios).map(([k, v]) => [k, v.name])), live: 'Live data' };
+  const pick = (v, opts, d) => (Object.hasOwn(opts, v) ? v : d);
+  const scenarioOpts = Object.fromEntries(Object.entries(scenarios).map(([k, v]) => [k, v.name]));
+  if (!showcase) scenarioOpts.live = 'Live data';
   const state = {
     d: all.some((d) => d.id === q.get('d')) ? q.get('d') : all[0].id,
     scenario: pick(q.get('data'), scenarioOpts, Object.keys(scenarios)[0]),
@@ -153,7 +154,7 @@ export function deviceStudio({ series, scenarios, scenarioContext, context, plac
     list.querySelector(`[data-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' });
   });
 
-  draw();
+  if (!showcase) draw();
   requestAnimationFrame(() => list.querySelector('.on')?.scrollIntoView({ block: 'nearest' }));
   return { el, redraw: (all) => (all || state.scenario === 'live') && draw() };
 }

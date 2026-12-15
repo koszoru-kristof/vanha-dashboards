@@ -1,4 +1,5 @@
 node_modules/
 dist/
+dist-showcase/
 .DS_Store
 input/*.pdf

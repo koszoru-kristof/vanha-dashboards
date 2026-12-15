@@ -61,7 +61,7 @@ function render(ctx, orient = 'portrait') {
 
 export const planP = {
   id: 'bh-plan-p', orient: 'portrait', name: 'Plan · portrait',
-  blurb: 'The flat itself as a composition: the real floor plan, walls in black, each room a block in the colour '
+  blurb: 'The flat itself as a composition: the floor plan, walls in black, each room a block in the colour '
        + 'of its own temperature — green comfortable, red warm, white cool, cream where there is no sensor — with '
        + 'the outdoor figure at the head, inside against outside.',
   render, tall: true,

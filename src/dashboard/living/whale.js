@@ -31,9 +31,50 @@ function humpback() {
     });
 }
 
+// A cut through the winter sea. The small crown and its much larger keel
+// meet at the tide line. A lead in the pack ice admits the moving light.
+function winterSea(s) {
+  const rand = rng(863), cut = uid('ice');
+  const x = 106 + 128*s.arc, y = 74 - 23*s.height;
+  const glow = s.night ? paper : gold;
+  const stripes = `url(#${cut})`;
+  const sky = path('M0 0H600V119H0Z', s.night ? ink : blue)
+    + (s.night ? repeat(32, () => circle(rand()*600, rand()*100, 1+rand(), paper)) : '')
+    + circle(x, y, s.night ? 23 : 35, glow)
+    + path('M0 106L38 102L52 95L84 96L99 105L162 110H0ZM508 108L554 98L574 100L600 88V113Z', paper);
+  const count = s.night ? 6 : 12;
+  const rays = `<defs><pattern id="${cut}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-54)">
+    <path d="M0 1H5" stroke="${paper}" stroke-width="1.5"/></pattern>
+    <pattern id="${cut}-light" width="5" height="5" patternUnits="userSpaceOnUse">
+    <path d="M0 1H5" stroke="${paper}" stroke-width="${s.night ? 1 : 1.4}"/></pattern></defs>`
+    + repeat(count, i => {
+      const t = (i+rand()*.65)/count-.5, a = x + t*104, b = a + 242*t + (205-x)*.75;
+      const end = 247 + rand()*147 + s.light*178;
+      return path(`M${pt(a,120)}h${3+rand()*7}L${pt(b+11,end)}l-17 25Z`, `url(#${cut}-light)`);
+    });
+  const crown = path('M208 119L246 94L290 89L327 55L354 48L384 17L410 24L455 78L484 73L515 101L556 119Z', paper)
+    + path('M275 105L328 55L315 84L333 75L309 100L322 92L314 113ZM385 18L410 24L454 80L465 101L426 75L435 91L401 63L395 82L368 106L389 57L381 61ZM485 76L514 102L538 116L497 109Z', blue)
+    + path('M408 29L456 84L422 60ZM386 58L350 104L358 82Z', ink);
+  const keel = path('M215 121H552L524 158L531 172L496 189L475 241L397 273L376 267L339 304L290 281L273 240L232 214L224 179L194 156Z', ink)
+    + path('M215 121H459L405 148L367 223L333 249L338 299L288 252L256 193L194 156Z', blue)
+    + path('M215 121H363L291 171L307 223L274 203L256 193L194 156ZM368 222L405 148L459 121H538L489 149L462 196L401 224L393 249Z', stripes)
+    + path('M214 120H342L280 143L260 175L255 149L193 157ZM195 158L249 192L270 230L232 214L224 179ZM271 237L335 298L290 280ZM373 154L397 124H421ZM471 232L492 183L524 168L496 189Z', paper)
+    + path('M331 300L365 224L376 196L377 233L407 211L376 266ZM416 268L460 198L469 227ZM497 152L547 124L520 156Z', blue)
+    + line('M313 127L306 153L320 164L312 192M492 127L466 165L451 166L432 192M240 160L247 183', paper, 1.8);
+  const pack = path('M0 109L53 110L92 116L80 140L36 147L0 140ZM564 115L600 106V148L571 139Z', ink)
+    + path('M0 108L53 109L93 116L72 124L40 121L0 129ZM564 115L600 105V126L576 124Z', paper);
+  const tide = path('M0 113H600V121H0Z', ink)
+    + line('M0 115H186M195 115H480M488 115H600M126 123H247M413 124H589', paper, 2.5)
+    + repeat(18, i => {
+      const a = x+(rand()-.5)*122, w = 12+rand()*61;
+      return path(`M${pt(a-w/2,112+rand()*(26+27*s.wind))}l${pt(w,1)}l${pt(-w*.8,1+rand()*2)}Z`, i%4 ? glow : ink);
+    });
+  return sky + rays + crown + keel + pack + tide;
+}
+
 function surface(s, x) {
   const rand = rng(96);
-  const ice = s.quarter === 0;
+  if (s.quarter === 0) return winterSea(s);
   const glow = s.night ? paper : s.quarter === 3 || s.height < .45 ? red : gold;
   const depth = 114 + 95*s.wind;
   const beam = uid('shaft');
@@ -56,12 +97,7 @@ function surface(s, x) {
     const fill = near ? (rand() < .42 ? paper : glow) : i%5 ? blue : ink;
     return path(`M${pt(a,y)}q${pt(w*.21,-h*.78)} ${pt(w*.54,-h)}l${pt(-w*.1,h*.67)}q${pt(w*.35,-h)} ${pt(w*.56,-h*.35)}l${pt(-w*.64,h)}Z`,fill);
   });
-  const floes = ice ? repeat(14, i => {
-    const a = i*54-39, h = 32 + rand()*116;
-    return path(`M${a} 0l48 0 15 ${h*.56} -12 ${h*.34} -28 ${h*.1}Z`, s.night ? ink : paper)
-      + path(`M${a} 0l23 ${h} 28 ${-h*.1} -26 -7Z`,s.night ? paper : blue);
-  }) : '';
-  return beams + glare + floes;
+  return beams + glare;
 }
 
 function reef(s) {
@@ -78,7 +114,7 @@ function reef(s) {
 function render(ctx) {
   const s = season(ctx), rand = rng(119);
   const x = 71 + s.arc * 458;
-  const y = 486 - 164*s.light + 29*Math.sin(s.clock*2);
+  const y = 486 - (s.quarter === 0 ? 75 : 164)*s.light + 29*Math.sin(s.clock*2);
   const whale = humpback();
   const up = -5 - 17*s.height - s.wind*9;
   const fish = repeat(15+Math.round(68*s.wind), i => {
@@ -89,7 +125,7 @@ function render(ctx) {
   });
   const art = (s.night ? path('M0 0H600V596Q339 821 0 624Z', blue) : '')
     + surface(s,x)
-    + repeat(172, () => circle(rand()*600, 145+rand()*628, .8+rand()*1.75, rand()>.2 ? paper : gold))
+    + repeat(172, () => circle(rand()*600, (s.quarter === 0 ? 310+rand()*463 : 145+rand()*628), .8+rand()*1.75, rand()>.2 ? paper : gold))
     + fish
     + group(`translate(300 0) scale(${s.flip} 1)`,
       (s.quarter === 1 || s.quarter === 2 ? group(`translate(-112 ${y+160}) rotate(${up+6}) scale(.36)`,whale) : '')
@@ -100,6 +136,6 @@ function render(ctx) {
 
 export const whale = {
   id: 'whale', name: 'Below the Sun', subject: 'Daylight, wind & season',
-  blurb: 'Sunlight draws the whale up from the depths. Wind breaks the surface and steers the shoal. A calf joins in spring and summer. Ice closes over the winter sea.',
+  blurb: 'Sunlight draws the whale up from the depths. Wind breaks the surface and steers the shoal. A calf joins in spring and summer. In winter, the whale dives below the submerged face of an iceberg.',
   render,
 };

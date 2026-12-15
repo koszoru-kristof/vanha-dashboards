@@ -1,3 +1,4 @@
+import { renameSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { servePrintFeed } from './server/print-feeds.mjs';
@@ -5,7 +6,31 @@ import { servePrintFeed } from './server/print-feeds.mjs';
 // Three entry points: the 3D model, the e-ink dashboard studies, and the real
 // panel. Without this the default build picks up index.html only and silently
 // drops the others.
-export default defineConfig({
+export default defineConfig(({ mode }) => mode === 'showcase' ? {
+  base: './',
+  publicDir: false,
+  resolve: {
+    alias: [{
+      find: /^.*\/data\/floorplan\.json$/,
+      replacement: resolve(import.meta.dirname, 'src/dashboard/showcase-plan.js'),
+    }],
+  },
+  build: {
+    outDir: 'dist-showcase',
+    rollupOptions: { input: resolve(import.meta.dirname, 'dashboard.html') },
+  },
+  plugins: [{
+    name: 'showcase-index',
+    generateBundle() {
+      if ([...this.getModuleIds()].some(id => id.endsWith('/data/floorplan.json'))) {
+        this.error('The public gallery must use the fictional floor plan.');
+      }
+    },
+    writeBundle({ dir }) {
+      renameSync(resolve(dir, 'dashboard.html'), resolve(dir, 'index.html'));
+    },
+  }],
+} : {
   plugins: [{
     name: 'living-print-feeds',
     configureServer(server) { server.middlewares.use(servePrintFeed); },

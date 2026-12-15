@@ -5,6 +5,7 @@ import { PRINT_PRESETS, presetHome } from './presets.js';
 // The dashboard already ticks every four seconds. Check expiry only while
 // a live gallery or relevant standalone print is visible.
 function feed(id, interval) {
+  if (import.meta.env?.MODE === 'showcase') return () => undefined;
   let due = 0, latest;
   return () => {
     if (Date.now() >= due) {

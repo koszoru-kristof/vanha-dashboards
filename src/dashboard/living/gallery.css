@@ -310,3 +310,17 @@ body[data-tab="living"]:not(.only) :is(#living, #living > .cards) {
   .gallery-side header h2 { display: none; }
   .gallery-side header .gallery-selected { margin: 0; }
 }
+.gallery-tools { position: relative; }
+.share-status:not(:empty) {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  background: var(--charcoal);
+  color: white;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+@media (max-width: 360px) {
+  .gallery-tools button, .gallery-tools a { padding-inline: 5px; gap: 4px; }
+}

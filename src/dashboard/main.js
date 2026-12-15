@@ -43,10 +43,9 @@ const COLOUR_DESIGNS = [leadPrice, ...FORECAST_DESIGNS].map((d) => ({
 /* Same registry and same mock as the 3D view — these are candidate renderings
    of live device state, not mockups with invented numbers. Prices are the real
    Nord Pool FI day-ahead series when the feed is reachable. */
+const showcase = import.meta.env.MODE === 'showcase';
 const bus = createBus(buildDevices(plan));
-startMock(bus, { interval: 2000 });
 const prices = createPriceStore();
-startPriceFeed(prices);
 /* Real FMI observations and forecast, used by the forecast studies only; the
    climate studies keep the mock outdoor so they stay comparable. Not given
    the bus, or the mock and FMI would fight over climate.outdoor. */
@@ -58,8 +57,12 @@ setHome(place.lat, place.lon);
 const map = await loadMap(place.map);
 const weather = createWeatherStore();
 const forecast = createForecastStore();
-startWeatherFeed(weather, null, { fmisid: place.station.id });
-startForecastFeed(forecast, { latlon: place.latlon });
+if (!showcase) {
+  startMock(bus, { interval: 2000 });
+  startPriceFeed(prices);
+  startWeatherFeed(weather, null, { fmisid: place.station.id });
+  startForecastFeed(forecast, { latlon: place.latlon });
+}
 
 const ROOMS = [
   { id: 'climate.living',   label: 'Living' },
@@ -85,8 +88,8 @@ function nowMs() {
   return +d;
 }
 
-function context() {
-  const d = new Date(nowMs());
+function baseContext(time = nowMs()) {
+  const d = new Date(time);
   return {
     now: `${pad2(d.getHours())}:${pad2(d.getMinutes())}`,
     dateLong: d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }),
@@ -113,7 +116,13 @@ function context() {
 
 /* ?scenario=<id>|all|live picks the data for the fresh and poster tabs;
    default all. A scenario is frozen, so only the live variants redraw. */
-const scenarioParam = params.get('scenario') ?? 'all';
+const requested = params.get('scenario');
+const isLive = !showcase && requested === 'live';
+const scenarioParam = Object.hasOwn(SCENARIOS, requested) || isLive ? requested : 'all';
+// Give the studies without a scenario picker a complete, stable sample day.
+const sampleDay = scenarioParam === 'all' ? 'summer' : scenarioParam;
+const sample = showcase ? scenarioContext(sampleDay, baseContext(Date.parse(SCENARIOS[sampleDay].at))) : null;
+const context = () => sample ?? baseContext();
 function withScenarios(designs) {
   const ids = scenarioParam === 'all' ? Object.keys(SCENARIOS) : [scenarioParam];
   return designs.flatMap((d) => ids.map((sid) => ({
@@ -152,7 +161,7 @@ const DEVICE_DESIGNS = [...POSTERS, ...PRINTS, ...BAUHAUS, ...PRIMARY]
 
 // The living prints are composed only for 3:4. Give their standalone
 // URLs the same frame and native-pixel capture modes as the E1004 studio.
-const livingScenario = Object.hasOwn(PRINT_PRESETS, scenarioParam) || scenarioParam === 'live' ? scenarioParam : 'summer';
+const livingScenario = Object.hasOwn(PRINT_PRESETS, requested) || isLive ? requested : 'summer';
 const livingDesigns = LIVING.map(d => ({
   ...d, orient: deviceExact ? 'exact' : 'device',
   live: livingScenario === 'live',
@@ -171,7 +180,7 @@ const SECTIONS = [
          + 'a sauna?”. Nord Pool FI day-ahead prices, c/kWh incl. VAT; tomorrow appears '
          + 'after ~14:00. The sauna model: a 6 kW heater over a 2 h window, ≈ 6.3 kWh.' },
   { id: 'forecast', title: 'Forecast', designs: FORECAST_DESIGNS,
-    intro: 'Lead + price with the “last 24 hours” block replaced by the rest of the day. '
+    intro: showcase ? 'Simulated weather and electricity prices for a sample day.' : 'Lead + price with the “last 24 hours” block replaced by the rest of the day. '
          + `Outdoor now and the forecast are real FMI data for ${place.name}, ${place.city}; indoor and `
          + 'the lower half are as in Lead + price.' },
   { id: 'colour', title: 'Colour', designs: COLOUR_DESIGNS,
@@ -235,7 +244,11 @@ if (chooser) {
     location.href = u;
   });
   const note = document.getElementById('place-note');
-  if (note) {
+  if (showcase) {
+    document.querySelector('.page-head p').textContent = 'Explore e-ink designs with simulated weather, electricity prices and room readings in a fictional flat.';
+    document.querySelector('label[for="place"]').textContent = 'Map and sunlight for';
+    chooser.setAttribute('aria-label', 'Map and sunlight location');
+  } else if (note) {
     const st = place.station;
     note.textContent = st.km < 1
       ? `Observations from the FMI ${st.name} station on the spot; forecast, sun and map for ${place.name}.`
@@ -248,7 +261,9 @@ const draws = [];
 function frameFor(design) {
   const frame = document.createElement('div');
   frame.className = `frame${['portrait', 'device', 'exact'].includes(design.orient) ? ` ${design.orient}` : ''}`;
-  draws.push({ live: design.live !== false, fn: () => frame.replaceChildren(design.render(context())) });
+  draws.push({ live: design.live !== false, fn: () => {
+    if (!showcase || !frame.closest('[hidden]')) frame.replaceChildren(design.render(context()));
+  } });
   return frame;
 }
 
@@ -300,7 +315,8 @@ for (const section of SECTIONS) {
     if (section.chips) {
       const chips = document.createElement('p');
       chips.className = 'chips';
-      const opts = [['all', 'All scenarios'], ...Object.entries(SCENARIOS).map(([k, v]) => [k, v.name]), ['live', 'Live data']];
+      const opts = [['all', 'All scenarios'], ...Object.entries(SCENARIOS).map(([k, v]) => [k, v.name])];
+      if (!showcase) opts.push(['live', 'Live data']);
       chips.innerHTML = opts.map(([k, v]) =>
         `<a href="?scenario=${k}#${section.id}" class="${k === scenarioParam ? 'on' : ''}">${v}</a>`).join('');
       head.append(chips);
@@ -310,16 +326,16 @@ for (const section of SECTIONS) {
   const cards = document.createElement('div');
   cards.className = 'cards';
   if (section.id === 'living' && !only) {
-    livingGallery = gallery(context, place);
+    livingGallery = gallery(context, place, showcase);
     draws.push({ live: true, fn: all => livingGallery.redraw(all) });
     cards.append(livingGallery.el);
   } else if (section.device && !only) {
     const studio = deviceStudio({
       series: [['Posters', POSTERS], ['Prints', PRINTS], ['Bauhaus style', BAUHAUS], ['Primary colours', PRIMARY]]
         .map(([title, ds]) => ({ title, designs: ds.filter((d) => d.orient === 'portrait') })),
-      scenarios: SCENARIOS, scenarioContext, context, place,
+      scenarios: SCENARIOS, scenarioContext, context, place, showcase,
     });
-    draws.push({ live: true, fn: (all) => studio.redraw(all) });
+    draws.push({ live: true, fn: (all) => { if (!showcase || !group.hidden) studio.redraw(all); } });
     cards.append(studio.el);
   } else if (section.sheet && scenarioParam === 'all' && !only) {
     cards.append(...sheetCards(section.designs));
@@ -348,16 +364,17 @@ for (const section of SECTIONS) {
 /* Everything draws once now and again when the poster fonts are in (posters
    measure text); after that only live designs redraw. */
 const drawAll = (all = false) => draws.forEach((d) => (all || d.live) && d.fn(all));
-drawAll(true);
-fontsReady().then(() => drawAll(true));
-setInterval(() => drawAll(), 4000);
-prices.subscribe(() => drawAll());
-weather.subscribe(() => drawAll());
-forecast.subscribe(() => drawAll());
+if (!showcase) {
+  drawAll(true);
+  setInterval(() => drawAll(), 4000);
+  prices.subscribe(() => drawAll());
+  weather.subscribe(() => drawAll());
+  forecast.subscribe(() => drawAll());
+}
 
 /* Tabs: the hash picks a section, or all of them. */
 function showTab() {
-  const tab = location.hash.replace('#', '') || 'all';
+  const tab = location.hash.slice(1) || (showcase && !only ? 'living' : 'all');
   document.querySelectorAll('.group').forEach((g) => {
     // The full-window studios only show on their own tabs.
     // ?only= pages show whichever group holds the poster, that one included
@@ -369,12 +386,14 @@ function showTab() {
   document.body.dataset.tab = tab;
   if (tab === 'living' && livingGallery) {
     document.querySelector('nav .active').scrollIntoView({ inline: 'nearest', block: 'nearest' });
-    livingGallery.redraw(true);
+    if (!showcase) livingGallery.redraw(true);
   }
+  if (showcase) drawAll(true);
   window.scrollTo(0, 0);   // the hash would otherwise scroll the nav off the top
 }
 window.addEventListener('hashchange', showTab);
 showTab();
+fontsReady().then(() => drawAll(true));
 if (only) document.body.classList.add('only');
 
 Object.assign(window, { bus, hist, plan, prices, weather, forecast });

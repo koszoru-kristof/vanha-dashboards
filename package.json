@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:showcase": "vite build --mode showcase",
     "preview": "vite preview",
     "serve": "node server/index.mjs",
     "floorplan": "python3 tools/derive_floorplan.py"

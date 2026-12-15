@@ -16,6 +16,7 @@ const icons = {
   paper: 'M5 2h14v20H5z',
   zoom: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6M10 7v6M7 10h6',
   fit: 'M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6',
+  link: 'M10 14l4-4M7.5 10.5l-2 2a4.25 4.25 0 0 0 6 6l2-2M10.5 7.5l2-2a4.25 4.25 0 0 1 6 6l-2 2',
   open: 'M10 5H4v15h15v-6M13 3h8v8M21 3L10 14',
   earlier: 'M12 21V3M5 10l7-7 7 7',
   later: 'M12 3v18M5 14l7 7 7-7',
@@ -24,14 +25,15 @@ const icons = {
 const icon = name => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
   stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`;
 
-export function gallery(context, place) {
+export function gallery(context, place, showcase) {
   const q = new URLSearchParams(location.search);
   let index = Math.max(0, LIVING.findIndex(d => d.id === q.get('print')));
   let view = q.get('view') === 'bare' ? 'bare' : 'device';
   let lights = /^[01]{8}$/.test(q.get('lights')) ? q.get('lights') : null;
   let zoomed = q.get('size') === 'px';
   let minute = previewMinute(q.get('minute'));
-  const options = { ...Object.fromEntries(Object.entries(PRINT_PRESETS).map(([k,v]) => [k,v.name])), live: 'Live data' };
+  const options = Object.fromEntries(Object.entries(PRINT_PRESETS).map(([k,v]) => [k,v.name]));
+  if (!showcase) options.live = 'Live data';
   const el = document.createElement('div');
   el.className = 'gallery';
   el.innerHTML = `
@@ -47,7 +49,7 @@ export function gallery(context, place) {
       </div>
       <section class="gallery-data">
         <div class="source-heading">
-          <label for="gallery-source">Data source</label>
+          <label for="gallery-source">${showcase ? 'Simulated day' : 'Data source'}</label>
           <span>↑ ↓ to cycle</span>
         </div>
         <div class="source-controls">
@@ -82,6 +84,8 @@ export function gallery(context, place) {
         <button data-view="bare">${icon('paper')}Print only</button>
         <button class="magnify"></button>
         <button class="save-print" title="Save six-colour PNG · 1200 × 1600" aria-label="Save six-colour PNG for E1004">${icon('save')}</button>
+        <button class="share-print" title="Copy link to this print" aria-label="Copy link to this print">${icon('link')}</button>
+        <span class="share-status" role="status"></span>
         <a target="_blank" rel="noopener" title="Open standalone print" aria-label="Open standalone print">${icon('open')}</a>
       </div>
     </main>`;
@@ -224,7 +228,7 @@ export function gallery(context, place) {
     find('.gallery-tools a').href = url;
   }
 
-  function update(center = true) {
+  function galleryUrl() {
     const url = new URL(location.href);
     const params = { print: LIVING[index].id, data: source.value, view, size: zoomed ? 'px' : 'fit' };
     for (const [k,v] of Object.entries(params)) url.searchParams.set(k, v);
@@ -232,7 +236,27 @@ export function gallery(context, place) {
     else url.searchParams.delete('lights');
     if (source.value !== 'live' && minute != null) url.searchParams.set('minute', minute);
     else url.searchParams.delete('minute');
-    history.replaceState(null, '', url);
+    return url;
+  }
+
+  let clearStatus;
+  find('.share-print').onclick = async () => {
+    const url = galleryUrl();
+    url.hash = 'living';
+    url.searchParams.set('place', place.id);
+    const status = find('.share-status');
+    try {
+      await navigator.clipboard.writeText(url.href);
+      status.textContent = 'Link copied';
+      clearTimeout(clearStatus);
+      clearStatus = setTimeout(() => { status.textContent = ''; }, 2000);
+    } catch {
+      window.prompt('Copy this link to share the print', url.href);
+    }
+  };
+
+  function update(center = true) {
+    history.replaceState(null, '', galleryUrl());
     redraw(true);
     if (center) {
       stage.scrollTo((stage.scrollWidth - stage.clientWidth) / 2, (stage.scrollHeight - stage.clientHeight) / 2);

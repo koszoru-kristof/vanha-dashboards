@@ -193,6 +193,11 @@ export function tomorrow(forecast, now = Date.now()) {
 let HOME = { lat: 60.219, lon: 24.813 };
 export function setHome(lat, lon) { HOME = { lat, lon }; }
 
+// The gallery uses local Date objects for simulated Finnish clock readings.
+// Align the solar events with those same readings for visitors abroad.
+const finnishHour = import.meta.env?.MODE === 'showcase'
+  ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Helsinki', hour: '2-digit' }) : null;
+
 export function sunTimes(t = Date.now(), lat = HOME.lat, lon = HOME.lon) {
   const rad = Math.PI / 180;
   const d = new Date(t);
@@ -207,7 +212,8 @@ export function sunTimes(t = Date.now(), lat = HOME.lat, lon = HOME.lon) {
   const cosW = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec));
   if (cosW < -1 || cosW > 1) return null;
   const w = Math.acos(cosW) / rad;
-  const ms = (J) => (J - 2440587.5) * 86400000;
+  const shift = finnishHour ? (+finnishHour.format(noon) - 12) * 3600000 + d.getTimezoneOffset() * 60000 : 0;
+  const ms = (J) => (J - 2440587.5) * 86400000 + shift;
   return { rise: ms(Jt - w / 360), set: ms(Jt + w / 360) };
 }
 
