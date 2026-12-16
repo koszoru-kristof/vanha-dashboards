@@ -8,6 +8,10 @@
  * with a canvas, so they are drawn once the fonts are in (fontsReady()).
  */
 import '@fontsource-variable/jost';
+import '@fontsource-variable/inter-tight';
+import '@fontsource/bodoni-moda/latin-500.css';
+import '@fontsource/bodoni-moda/latin-500-italic.css';
+import '@fontsource/anton/latin-400.css';
 import '@fontsource/libre-baskerville/400.css';
 import '@fontsource/libre-baskerville/700.css';
 import '@fontsource/libre-baskerville/400-italic.css';
@@ -64,7 +68,9 @@ export const hash = (s) => [...String(s)].reduce((h, c) => Math.imul(h ^ c.charC
 export function fontsReady() {
   const faces = [`400 20px ${SANS}`, `400 20px ${SERIF}`, `700 20px ${SERIF}`,
                  `italic 400 20px ${SERIF}`, `400 20px ${MONO}`,
-                 '400 20px "Fraunces Variable"', 'italic 400 20px "Fraunces Variable"', '700 20px "Oswald Variable"'];
+                 '400 20px "Fraunces Variable"', 'italic 400 20px "Fraunces Variable"', '700 20px "Oswald Variable"',
+                 '650 20px "Inter Tight Variable"', '500 20px "Bodoni Moda"',
+                 'italic 500 20px "Bodoni Moda"', '400 20px Anton'];
   return Promise.all(faces.map((f) => document.fonts.load(f, 'Aa0123456789°−€')))
     .then(() => document.fonts.ready).catch(() => {});
 }

@@ -2,7 +2,7 @@ import { e1004, pixels, E1004 } from '../device.js';
 import { PRINT_PRESETS } from './presets.js';
 import { facts, num } from '../posters/common.js';
 import { PLACES } from '../../places.js';
-import { LIVING, WORDLESS } from './index.js';
+import { COLLECTIONS, EXPORTABLE } from './index.js';
 import { panelPng } from './export.js';
 import { lightSwitches } from './windows.js';
 import { printContext, previewMinute } from './data.js';
@@ -27,7 +27,10 @@ const icon = name => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none
 
 export function gallery(context, place, showcase) {
   const q = new URLSearchParams(location.search);
-  let index = Math.max(0, LIVING.findIndex(d => d.id === q.get('print')));
+  const selected = COLLECTIONS.map(c => c.prints.findIndex(d => d.id === q.get('print')));
+  let collection = Math.max(0, selected.findIndex(i => i >= 0));
+  let prints = COLLECTIONS[collection].prints;
+  let index = Math.max(0, selected[collection]);
   let view = q.get('view') === 'bare' ? 'bare' : 'device';
   let lights = /^[01]{8}$/.test(q.get('lights')) ? q.get('lights') : null;
   let zoomed = q.get('size') === 'px';
@@ -41,12 +44,12 @@ export function gallery(context, place, showcase) {
       <header>
         <h2>Living prints</h2>
         <p>${E1004.name} &nbsp;·&nbsp; 13.3″ Spectra 6</p>
+        <div class="gallery-collections" role="group" aria-label="Print collection">
+          ${COLLECTIONS.map(c => `<button type="button">${c.name}</button>`).join('')}
+        </div>
         <p class="gallery-selected" aria-live="polite"><strong></strong><span></span></p>
       </header>
-      <div class="gallery-picks" role="group" aria-label="Choose a print">
-        ${LIVING.map(d => `<button type="button" aria-label="${d.name} · ${d.subject}" title="${d.name} · ${d.subject}">
-          <span class="mini" aria-hidden="true"></span></button>`).join('')}
-      </div>
+      <div class="gallery-picks" role="group" aria-label="Choose a print"></div>
       <section class="gallery-data">
         <div class="source-heading">
           <label for="gallery-source">${showcase ? 'Simulated day' : 'Data source'}</label>
@@ -90,14 +93,30 @@ export function gallery(context, place, showcase) {
       </div>
     </main>`;
   const find = selector => el.querySelector(selector);
-  const picks = [...el.querySelectorAll('.gallery-picks button')];
+  const picksBox = find('.gallery-picks');
+  const collections = [...el.querySelectorAll('.gallery-collections button')];
+  let picks;
+  function showCollection() {
+    collections.forEach((b, i) => b.setAttribute('aria-pressed', i === collection));
+    picksBox.classList.toggle('compact', prints.length <= 9);
+    picks = prints.map((d, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = d.name + ' · ' + d.subject;
+      button.setAttribute('aria-label', button.title);
+      button.innerHTML = '<span class="mini" aria-hidden="true"></span>';
+      button.onclick = () => select(i);
+      return button;
+    });
+    picksBox.replaceChildren(...picks);
+  }
   const source = find('#gallery-source'), locationSelect = find('#gallery-place');
   const clock = find('#day-clock'), resetClock = find('.day-preview button');
   const stage = find('.gallery-stage'), zoom = find('.gallery-zoom');
   const save = find('.save-print');
   save.onclick = async () => {
     const stamp = source.value !== 'live' && minute != null ? '-' + clock.getAttribute('aria-valuetext').replace(':','') : '';
-    const name = `${LIVING[index].id}-${source.value}${stamp}-e1004.png`;
+    const name = `${prints[index].id}-${source.value}${stamp}-e1004.png`;
     save.disabled = true;
     try {
       const file = await panelPng(zoom.querySelector('.panel'));
@@ -132,6 +151,9 @@ export function gallery(context, place, showcase) {
   // Only rebuild the large SVGs when a value they use changes. This also
   // keeps keyboard focus and the current zoom intact between feed polls.
   const thumbnails = [];
+  // A fresh measurement is needed for each thumbnail after the first
+  // font load, even if the preset stayed the same.
+  document.fonts.ready.then(() => { thumbnails.length = 0; });
   function switchLight(pattern, focus) {
     lights = pattern;
     lightPatterns.set(source.value, lights);
@@ -142,7 +164,7 @@ export function gallery(context, place, showcase) {
   function redraw(force, preview = false) {
     if (document.body.dataset.tab !== 'living') return;
     const live = source.value === 'live';
-    const d = LIVING[index];
+    const d = prints[index];
     const ctx = printContext(source.value, context(), lights, null, minute);
     const readings = {
       cat: [ctx.device('climate.living')?.temperature, ctx.device('light.living')?.on],
@@ -157,37 +179,41 @@ export function gallery(context, place, showcase) {
       wind: [ctx.direction, ctx.forecast.at(ctx.nowMs)?.wind],
       feed: live && [ctx.now, ctx.weather.latest, ctx.forecast.rows[0], ctx.prices.fetchedAt],
     };
-    const keys = LIVING.map(print => JSON.stringify([source.value, minute, readings.feed, readings[print.id]]));
+    readings.openair = readings.aika = readings.hiljaa = readings.wind;
+    const keys = prints.map(print => JSON.stringify([source.value, minute, readings.feed, readings[print.id]]));
     const refresh = force || keys[index] !== thumbnails[index];
     if (!refresh && keys.every((key, i) => key === thumbnails[i])) return;
     picks.forEach((b, i) => {
       b.setAttribute('aria-pressed', i === index);
       if (!preview && keys[i] !== thumbnails[i]) {
-        b.querySelector('.mini').replaceChildren(LIVING[i].render(ctx));
+        b.querySelector('.mini').replaceChildren(prints[i].render(ctx));
         thumbnails[i] = keys[i];
       }
     });
     if (!refresh) return;
     const f = facts(ctx);
     const poster = d.render(ctx);
-    save.hidden = !WORDLESS.includes(d);
+    save.hidden = !EXPORTABLE.has(d);
     if (d.id === 'windows') lightSwitches(poster, ctx, switchLight);
     zoom.replaceChildren(view === 'bare' ? pixels(poster) : e1004(poster));
     stage.classList.toggle('zoomed', zoomed);
     layout();
 
     find('.gallery-selected strong').textContent = d.name;
-    find('.gallery-selected span').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(LIVING.length).padStart(2, '0');
-    find('.prev').title = '← ' + LIVING.at(index - 1).name;
-    find('.next').title = LIVING[(index + 1) % LIVING.length].name + ' →';
+    find('.gallery-selected span').textContent = String(index + 1).padStart(2, '0') + ' / ' + String(prints.length).padStart(2, '0');
+    find('.prev').title = '← ' + prints.at(index - 1).name;
+    find('.next').title = prints[(index + 1) % prints.length].name + ' →';
     find('.gallery-reset').hidden = d.id !== 'windows' || !lights;
     const details = [f.place, f.dayMonth, f.time];
-    if (d.id === 'train') details[0] = 'Leppävaara';
+    if (d.id === 'train') {
+      details[0] = 'Leppävaara';
+      if (live && !ctx.departures) details.push('Timetable unavailable');
+    }
     if (['fox', 'field'].includes(d.id)) {
       details[0] = 'Planetary Kp';
       if (ctx.kp == null) details.push('Kp unavailable');
     }
-    if (live && !f.fc.rows.length && ['archipelago', 'wind', 'library', 'moth', 'keeper', 'cat', 'whale', 'lanterns', 'islet', 'atlas', 'loom'].includes(d.id)) details.push('Forecast unavailable');
+    if (live && !f.fc.rows.length && ['archipelago', 'wind', 'library', 'moth', 'keeper', 'cat', 'whale', 'lanterns', 'islet', 'atlas', 'loom', 'kuru', 'openair', 'valo', 'aika', 'pilvi', 'hiljaa'].includes(d.id)) details.push('Forecast unavailable');
     if (['atlas','lanterns'].includes(d.id) && ctx.kp == null) details.push('Kp unavailable');
     if (['current', 'flock', 'atlas', 'loom'].includes(d.id)) {
       if (f.price == null) details.push('Prices unavailable');
@@ -230,7 +256,7 @@ export function gallery(context, place, showcase) {
 
   function galleryUrl() {
     const url = new URL(location.href);
-    const params = { print: LIVING[index].id, data: source.value, view, size: zoomed ? 'px' : 'fit' };
+    const params = { print: prints[index].id, data: source.value, view, size: zoomed ? 'px' : 'fit' };
     for (const [k,v] of Object.entries(params)) url.searchParams.set(k, v);
     if (lights) url.searchParams.set('lights', lights);
     else url.searchParams.delete('lights');
@@ -268,7 +294,6 @@ export function gallery(context, place, showcase) {
   function revealSelection() {
     if (el.closest('[hidden]')) return;
     const side = find('.gallery-side');
-    const picksBox = find('.gallery-picks');
     if (picksBox.scrollWidth > picksBox.clientWidth) {
       const current = picks[index];
       picksBox.scrollLeft = current.offsetLeft - (picksBox.clientWidth - current.offsetWidth) / 2;
@@ -277,12 +302,21 @@ export function gallery(context, place, showcase) {
     }
   }
   function select(i) {
-    index = (i + LIVING.length) % LIVING.length;
+    index = (i + prints.length) % prints.length;
     update();
     revealSelection();
   }
-  new ResizeObserver(revealSelection).observe(find('.gallery-picks'));
-  picks.forEach((b, i) => b.onclick = () => select(i));
+  collections.forEach((button, i) => button.onclick = () => {
+    if (i === collection) return;
+    selected[collection] = index;
+    collection = i;
+    prints = COLLECTIONS[i].prints;
+    thumbnails.length = 0;
+    showCollection();
+    select(Math.max(0, selected[i]));
+  });
+  showCollection();
+  new ResizeObserver(revealSelection).observe(picksBox);
   find('.prev').onclick = () => select(index - 1);
   find('.next').onclick = () => select(index + 1);
   find('.magnify').onclick = () => { zoomed = !zoomed; update(); };

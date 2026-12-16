@@ -11,11 +11,11 @@ Weather, daylight and electricity prices shape artwork for the home. In *The Las
 
 ## Living prints
 
-Start with the [iceberg at noon](https://koszoru-kristof.github.io/vanha-dashboards/?print=whale&data=frost&minute=720&view=bare#living) and drag the time slider toward dusk.
+Choose **Illustration** or **Typography**. Start with the [iceberg at noon](https://koszoru-kristof.github.io/vanha-dashboards/?print=whale&data=frost&minute=720&view=bare#living) and drag the time slider toward dusk.
 
 - Press **← / →** or swipe to change prints. Use **↑ / ↓** to change the simulated day.
 - The **chain icon** copies a link to the current scene.
-- The **download arrow** saves wordless prints as six-colour 1200 × 1600 PNGs for the reTerminal E1004.
+- The **download arrow** saves typography and wordless prints as six-colour 1200 × 1600 PNGs for the reTerminal E1004.
 
 The public gallery uses simulated data and a fictional floor plan. [GitHub Actions](.github/workflows/showcase.yml) publishes it after each push to `main`.
 

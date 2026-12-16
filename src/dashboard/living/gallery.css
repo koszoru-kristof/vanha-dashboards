@@ -74,11 +74,33 @@ body[data-tab="living"]:not(.only) :is(#living, #living > .cards) {
 .gallery-side h2 { font: 435 37px/1.1 var(--serif); letter-spacing: -.042em; }
 .gallery-side p, .gallery-side small { color: var(--secondary); font-size: 13px; line-height: 1.5; }
 .gallery-side header p { margin-top: 7px; }
+.gallery-collections {
+  display: flex;
+  gap: 3px;
+  margin-top: 15px;
+  padding: 3px;
+  border-radius: 8px;
+  background: #eae8df;
+}
+.gallery-collections button {
+  flex: 1;
+  padding: 7px 4px;
+  font-size: 13px;
+  font-weight: 550;
+  border-radius: 6px;
+  color: var(--secondary);
+}
+.gallery-collections button:hover { color: var(--rust); }
+.gallery-collections button[aria-pressed=true] {
+  background: var(--wall-paper);
+  box-shadow: 0 1px 3px #24140020;
+  color: var(--rust);
+}
 .gallery-side .gallery-selected {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-top: 21px;
+  margin-top: 13px;
 }
 .gallery-selected strong { font-weight: 550; color: var(--charcoal); font-size: 16px; }
 .gallery-selected span { font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: .07em; }
@@ -91,6 +113,12 @@ body[data-tab="living"]:not(.only) :is(#living, #living > .cards) {
   margin-inline: auto;
   gap: 12px;
   margin-block: 14px 24px;
+}
+@media (min-width: 821px) {
+  .gallery-picks.compact {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: clamp(165px, 26vh, 238px);
+  }
 }
 .gallery-picks button {
   display: block;
@@ -288,6 +316,7 @@ body[data-tab="living"]:not(.only) :is(#living, #living > .cards) {
   .gallery-tools button, .gallery-tools a { font-size: 12px; padding: 7px; }
   .gallery-side { display: flex; flex-direction: column; padding: 12px 22px 36px; }
   .gallery-side header { order: -2; }
+  .gallery-collections { margin: 7px 0 10px; }
   .gallery-data { order: -1; padding-top: 8px; border: 0; }
   .source-controls button { width: 42px; min-height: 42px; }
   .gallery-side h2 { font-size: 28px; }
@@ -306,7 +335,7 @@ body[data-tab="living"]:not(.only) :is(#living, #living > .cards) {
 }
 /* Keep the source selector in reach below the print on short screens. */
 @media (max-width: 820px) and (max-height: 740px) {
-  .gallery-wall { height: min(max(320px, 100dvh - 224px), 138vw); }
+  .gallery-wall { height: min(max(320px, 100dvh - 266px), 138vw); }
   .gallery-side header h2 { display: none; }
   .gallery-side header .gallery-selected { margin: 0; }
 }

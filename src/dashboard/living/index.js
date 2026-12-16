@@ -21,9 +21,17 @@ import { atlas } from './atlas.js';
 import { islet } from './islet.js';
 import { lanterns } from './lanterns.js';
 import { loom } from './loom.js';
+import { TYPOGRAPHY } from './typography/index.js';
 
-export const WORDLESS = [whale, atlas, islet, lanterns, loom, moth, catPrint, murmuration, keeper, field, bath];
-export const LIVING = [
+const WORDLESS = [whale, atlas, islet, lanterns, loom, moth, catPrint, murmuration, keeper, field, bath];
+const ILLUSTRATION = [
   ...WORDLESS,
   archipelago, fox, train, wind, library, bloom, current, nocturne, windows,
 ];
+
+export const COLLECTIONS = [
+  { name: 'Illustration', prints: ILLUSTRATION },
+  { name: 'Typography', prints: TYPOGRAPHY },
+];
+export const LIVING = COLLECTIONS.flatMap(collection => collection.prints);
+export const EXPORTABLE = new Set([...WORDLESS, ...TYPOGRAPHY]);
